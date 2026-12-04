@@ -1,0 +1,12 @@
+# Backups binarios (no commitear archivos comprimidos grandes)
+02-mongodb/*.gz
+02-mongodb/*.tar
+02-mongodb/*.zip
+02-mongodb/backups/*.gz
+02-mongodb/backups/*.tar
+02-mongodb/backups/*.zip
+
+# Sistema operativo y logs
+.DS_Store
+Thumbs.db
+*.log

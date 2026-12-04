@@ -1,0 +1,23 @@
+ECHO "============================================================================"
+ECHO "MEGAPSHOP - REDIS 7.2 SCRIPT 04: CACHE-ASIDE, CICLO TTL Y PERSISTENCIA"
+ECHO "============================================================================"
+
+ECHO "--- 1. Patron Cache-Aside: Guardar resultado de consulta MongoDB en cache (5 min) ---"
+SET cache:comercios:miraflores '[{"nombre":"Burger Master Gourmet","categoria":"Restaurante"},{"nombre":"Polleria Criolla Real","categoria":"Restaurante"}]' EX 300
+GET cache:comercios:miraflores
+TTL cache:comercios:miraflores
+
+ECHO "--- 2. Gestion del ciclo de vida: Extender TTL o volver clave persistente ---"
+EXPIRE cache:comercios:miraflores 600
+TTL cache:comercios:miraflores
+PERSIST cache:comercios:miraflores
+TTL cache:comercios:miraflores
+
+ECHO "--- 3. Restaurar expiracion preventiva de 300 segundos para evitar datos obsoletos ---"
+EXPIRE cache:comercios:miraflores 300
+TTL cache:comercios:miraflores
+
+ECHO "--- 4. Persistencia en Disco: Forzar Snapshot RDB en segundo plano y auditar estado ---"
+BGSAVE
+LASTSAVE
+INFO persistence
