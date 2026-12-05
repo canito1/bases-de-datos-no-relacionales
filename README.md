@@ -597,22 +597,4 @@ Para MegaShop, el modelo **políglota** es la mejor opción: MongoDB cubre el n�
 
 ## Anexo. Estructura del repositorio
 
-proyecto-megashop/
-├── docker-compose.yml
-├── readme.md          ← este documento
-├── 02-mongodb/
-│   ├── 01_init_schema_validation.js
-│   ├── 02_seed_catalogo_pedidos.js
-│   ├── 03_consultas_crud_avanzadas.js
-│   ├── 04_benchmark_1m_pedidos.js
-│   ├── 05_test_benchmark_collscan_vs_ixscan.js
-│   ├── 06_backup_automatico_megashop.ps1
-│   ├── 07_restaurar_backup_megashop.ps1
-│   ├── 08_laboratorio_aggregation_pipelines.js
-│   ├── 09_seed_200_registros.js
-│   └── 10_consultas_evaluacion.js
-├── 03-redis/
-│   ├── 01_sesiones_y_tokens.redis
-│   ├── 02_carritos_compra_hashes.redis
-│   ├── 03_ranking_repartidores_sorted_sets.redis
-│   └── 04_cache_aside_y_persistencia.redis
+![alt text](image.png)
