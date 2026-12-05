@@ -29,7 +29,7 @@ docker compose up -d
 # 2. Verificar que estén arriba
 docker ps --format "{{.Names}}t{{.Status}}"
 
-# 3. Inicializar esquemas e índices
+# 3. Inicializar esquemas e índices (sólo en base de datos nueva)
 docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
   --file /scripts/mongodb/01_init_schema_validation.js
 
