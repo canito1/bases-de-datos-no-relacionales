@@ -23,18 +23,20 @@ El equipo técnico debe diseñar e implementar una solución con MongoDB y Redis
 
 ## 3. Arquitectura propuesta
 
+```text
 Aplicación
    |-- MongoDB: datos persistentes y estructurados
    |-- Redis: sesiones, tokens, carritos, caché y rankings
    `-- Usuarios: consulta de productos y pedidos
+```
 
-
-MongoDB será la fuente para catálogos, clientes y pedidos. Redis actuará como almacenamiento temporal o de acceso rápido, sin reemplazar la persistencia de MongoDB.
+MongoDB será la fuente principal de verdad para catálogos, clientes y pedidos. Redis actuará como almacenamiento temporal o de acceso rápido, sin reemplazar la persistencia de MongoDB.
 
 ## 4. Modelo de datos MongoDB
 
-### 4.1. Colección clientes
+### 4.1. Colección `clientes`
 
+```json
 {
   "cliente_id": "CLI-0001",
   "nombre": "Ana Torres",
@@ -44,14 +46,16 @@ MongoDB será la fuente para catálogos, clientes y pedidos. Redis actuará como
   "activo": true,
   "fecha_registro": "2026-12-10T10:30:00Z"
 }
+```
 
 Índices:
 
 - Único: `{ "cliente_id": 1 }`
 - Compuesto: `{ "distrito": 1, "activo": 1 }`
 
-### 4.2. Colección comercios
+### 4.2. Colección `comercios`
 
+```json
 {
   "comercio_id": "COM-001",
   "nombre": "Sabores de Lima",
@@ -60,10 +64,11 @@ MongoDB será la fuente para catálogos, clientes y pedidos. Redis actuará como
   "distrito": "Miraflores",
   "activo": true
 }
+```
 
+### 4.3. Colección `productos`
 
-### 4.3. Colección productos
-
+```json
 {
   "producto_id": "PROD-0001",
   "comercio_id": "COM-001",
@@ -74,16 +79,18 @@ MongoDB será la fuente para catálogos, clientes y pedidos. Redis actuará como
   "activo": true,
   "categorias": ["pizza", "promoción"]
 }
+```
 
 Índices:
 
 - Único: `{ "sku": 1 }`
 - Compuesto: `{ "comercio_id": 1, "precio": 1 }`
 
-### 4.4. Colección pedidos
+### 4.4. Colección `pedidos`
 
-Los ítems se presentan dentro del pedido porque normalmente se consultan y presentan juntos.
+Los ítems se embeben dentro del pedido porque normalmente se consultan y presentan juntos.
 
+```json
 {
   "pedido_id": "PED-000001",
   "numero_orden": "ORD-000001",
@@ -109,7 +116,7 @@ Los ítems se presentan dentro del pedido porque normalmente se consultan y pres
   "total": 119.80,
   "metodo_pago": "tarjeta"
 }
-
+```
 
 Índices:
 
