@@ -12,9 +12,9 @@
 | 1 | Analizar el caso y las entidades | Sección 1 |
 | 2 | Definir al menos 3 colecciones y qué va en Redis | Sección 2 |
 | 3 | Esquema BSON por colección y justificación de Redis | Sección 3 |
-| 4 | Dataset mínimo de 200 registros distribuidos | Sección 4 + 09_seed_200_registros.js |
-| 5a | 5 consultas en MongoDB | Sección 5a + 10_consultas_evaluacion.js |
-| 5b | Set/Get, expiración y hashes en Redis | Sección 5b + scripts 03-redis/01 y 02 |
+| 4 | Dataset mínimo de 200 registros distribuidos | Sección 4 + 02_seed_catalogo_pedidos.js |
+| 5a | Consultas, CRUD y agregaciones MongoDB | Sección 5a + scripts 03 y 08 |
+| 5b | Strings, expiración, hashes y ranking Redis | Sección 5b + scripts JavaScript en 03-redis |
 | 6 | Documentación y comparación relacional | Sección 6a y 6b |
 
 ---
@@ -30,26 +30,22 @@ docker compose up -d
 docker ps --format "{{.Names}}t{{.Status}}"
 
 # 3. Inicializar esquemas e índices (sólo en base de datos nueva)
-docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
-  --file /scripts/mongodb/01_init_schema_validation.js
+docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --file /scripts/mongodb/01_init_schema_validation.js
 
-# 4. Cargar el dataset de prueba (>= 200 registros)
-docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
-  --file /scripts/mongodb/09_seed_200_registros.js
+# 4. Cargar el dataset (40 clientes, 4 comercios, 9 productos y 210 pedidos)
+docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --file /scripts/mongodb/02_seed_catalogo_pedidos.js
 
-# 5. Ejecutar las 5 consultas de evaluación
-docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
-  --file /scripts/mongodb/10_consultas_evaluacion.js
+# 5. Ejecutar consultas/CRUD y agregaciones MongoDB
+docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --file /scripts/mongodb/03_consultas_crud_avanzadas.js
+docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --file /scripts/mongodb/08_laboratorio_aggregation_pipelines.js
 
-# 6. Ejecutar los scripts de Redis (texto plano)
-Get-Content -Raw .\03-redis\01_sesiones_y_tokens.redis |
-  docker exec -i redis-megashop redis-cli -a redis2026 --no-auth-warning
-Get-Content -Raw .\03-redis\02_carritos_compra_hashes.redis |
-  docker exec -i redis-megashop redis-cli -a redis2026 --no-auth-warning
-Get-Content -Raw .\03-redis\03_ranking_repartidores_sorted_sets.redis |
-  docker exec -i redis-megashop redis-cli -a redis2026 --no-auth-warning
-Get-Content -Raw .\03-redis\04_cache_aside_y_persistencia.redis |
-  docker exec -i redis-megashop redis-cli -a redis2026 --no-auth-warning
+# 6. Instalar el cliente Node.js y ejecutar los ejemplos Redis
+npm install
+$env:REDIS_URL = "redis://:redis2026@localhost:6379"
+npm run redis:sessions
+npm run redis:cart
+npm run redis:ranking
+npm run redis:cache
 
 **Credenciales y puertos**
 
@@ -58,11 +54,11 @@ Get-Content -Raw .\03-redis\04_cache_aside_y_persistencia.redis |
 | MongoDB 7.0 | mongo-megashop | 27017 | admin / zegel2026 |
 | Redis 7.2 | redis-megashop | 6379 / 8001 (RedisInsight) | password redis2026 |
 
-> Los scripts de Mongo están montados en /scripts/mongodb y los de Redis en /scripts/redis, por eso se pueden ejecutar por ruta sin copiarlos.
+> Los scripts MongoDB se ejecutan con mongosh dentro del contenedor. Los scripts Redis son JavaScript para Node.js y se conectan por el puerto local 6379 usando REDIS_URL.
 
 > **Si la base ya tiene datos**, omite el paso 3 (01_init_schema_validation.js crea las colecciones y fallaría si ya existen). Para partir de cero: docker compose down -v y luego docker compose up -d.
 >
-> El seed 09_...js sí es idempotente y se puede volver a ejecutar para restaurar el dataset después de las consultas de actualización/eliminación.
+> El seed 02_...js reconstruye el dataset y elimina los datos previos de sus cuatro colecciones antes de insertarlos. El script CRUD usa un pedido temporal marcado y elimina únicamente ese documento.
 
 ---
 
@@ -158,11 +154,11 @@ Repartidor     →  ranking en tiempo real (Redis ZSET)
 
 {
   "_id": ObjectId("..."),
-  "cliente_id": "CLI-10007",
-  "nombre": "Pedro Vargas",
-  "email": "pedro.vargas6@megashop.pe",
-  "telefono": "910000822",
-  "distrito": "Jesus Maria",
+  "cliente_id": "CLI-9901",
+  "nombre": "Cliente MegaShop 9901",
+  "email": "cliente.9901@megashop.pe",
+  "telefono": "999009901",
+  "distrito": "Miraflores",
   "segmento": "FRECUENTE",          // NUEVO | FRECUENTE | VIP
   "fecha_registro": ISODate("2026-01-31T00:00:00Z"),
   "activo": true
@@ -210,11 +206,11 @@ Validador $jsonSchema: campos obligatorios, email con patrón, segmento enumerad
 
 {
   "_id": ObjectId("..."),
-  "numero_orden": "ORD-2026-1179",
-  "cliente_id": "CLI-10007",          // referencia lógica al cliente
+  "numero_orden": "ORD-2026-0001",
+  "cliente_id": "CLI-9901",           // referencia lógica al cliente
   "comercio_id": ObjectId("..."),     // referencia al comercio
   "ubicacion": {                      // snapshot de entrega
-    "distrito": "Jesus Maria",
+    "distrito": "Miraflores",
     "ciudad": "Lima",
     "direccion": "Av. Principal 1346"
   },
@@ -276,169 +272,44 @@ Validador $jsonSchema: campos obligatorios, email con patrón, segmento enumerad
 
 ### 4.1 Script
 
-02-mongodb/09_seed_200_registros.js
-
-- Genera datos **deterministas** (LCG con semilla 2026), por lo que los resultados son reproducibles.
-- Es **idempotente**: usa replaceOne + upsert por clave natural (cliente_id, ruc, sku, numero_orden); se puede ejecutar varias veces sin duplicar.
-- No borra los datos originales de 02_seed_catalogo_pedidos.js.
-
-docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
-  --file /scripts/mongodb/09_seed_200_registros.js
+El script `02-mongodb/02_seed_catalogo_pedidos.js` crea 40 clientes, 4 comercios, 9 productos y 210 pedidos. Selecciona los mismos datos en cada ejecución y limpia esas colecciones antes de volver a cargarlas.
 
 ### 4.2 Volumen generado
 
 | Colección | Documentos | Detalle |
 |---|---:|---|
-| clientes | 30 | 30 nuevos |
-| comercios | 8 | 4 originales + 4 nuevos |
-| productos | 25 | 9 originales + 16 nuevos |
-| pedidos | 206 | 6 originales + 200 nuevos |
-| **Total** | **269** | **≥ 200 ✔** |
+| clientes | 40 | Clientes de prueba |
+| comercios | 4 | Restaurantes, supermercado y farmacia |
+| productos | 9 | Catálogo asociado a comercios |
+| pedidos | 210 | Pedidos con ítems embebidos |
+| **Total** | **263** | **≥ 200 ✔** |
 
-### 4.3 Distribución de los 200 pedidos nuevos
-
-| Estado | Cantidad |
-|---|---:|
-| ENTREGADO | 80 |
-| PENDIENTE | 25 |
-| CONFIRMADO | 25 |
-| EN_PREPARACION | 25 |
-| EN_CAMINO | 25 |
-| CANCELADO | 20 |
-| **Total** | **200** |
-
-| Distrito | Pedidos (incluye originales) |
-|---|---:|
-| Miraflores | 32 |
-| La Molina | 29 |
-| Surco | 28 |
-| San Isidro | 26 |
-| Barranco | 24 |
-| Jesus Maria | 24 |
-| Lince | 22 |
-| San Borja | 21 |
-
-- **Fechas:** 2026-08-01 a 2026-11-08, un pedido cada 12 horas.
-- **Ítems por pedido:** 1 a 3, con producto, cantidad, precio unitario y subtotal coherentes.
-- **Pagos:** TARJETA, YAPE_PLIN, EFECTIVO.
-- **Pedidos entregados:** incluyen fecha_entrega y calificacion_cliente (4 o 5).
+Los pedidos contienen estados, distritos, métodos de pago y fechas distribuidos en el dataset.
 
 ### 4.4 Verificación rápida
 
-docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
-  --eval 'const d=db.getSiblingDB("megashop_db"); ["clientes","comercios","productos","pedidos"].forEach(c=>print(c+": "+d.getCollection(c).countDocuments()))'
+```powershell
+docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --eval 'const d=db.getSiblingDB("megashop_db"); ["clientes","comercios","productos","pedidos"].forEach(c=>print(c+": "+d.getCollection(c).countDocuments()))'
+```
 
 Salida esperada:
 
-clientes: 30
-comercios: 8
-productos: 25
-pedidos: 206
+clientes: 40
+comercios: 4
+productos: 9
+pedidos: 210
 
 ---
 
 ## 5. Consultas y operaciones
 
-### 5a. Cinco consultas en MongoDB
+### 5a. Consultas, CRUD y agregaciones MongoDB
 
-Script completo: 02-mongodb/10_consultas_evaluacion.js.
+`02-mongodb/03_consultas_crud_avanzadas.js` demuestra búsquedas por cliente, rango de fechas, operadores de comparación y `$elemMatch`. También crea un pedido temporal marcado, aplica `$set`, `$inc` y `$push`, y elimina únicamente ese pedido de prueba; no modifica ni borra pedidos del dataset.
 
-#### 1) Búsqueda de pedidos por cliente
+`02-mongodb/08_laboratorio_aggregation_pipelines.js` incluye agregaciones por distrito y estado, más un ranking de productos con `$unwind`, `$lookup`, `$group`, `$sort` y `$limit`.
 
-const clienteId = "CLI-10007";
-
-db.pedidos.find(
-  { cliente_id: clienteId },
-  { _id: 0, numero_orden: 1, estado: 1, total: 1, fecha_creacion: 1, "ubicacion.distrito": 1 }
-).sort({ fecha_creacion: -1 }).limit(5);
-
-Resultado (12 pedidos en total, top 5 por fecha):
-
-ORD-2026-1179  EN_CAMINO      S/ 121.80  2026-10-29  Jesus Maria
-ORD-2026-1178  EN_CAMINO      S/  60.90  2026-10-28  Jesus Maria
-ORD-2026-1170  EN_CAMINO      S/ 115.40  2026-10-24  Jesus Maria
-ORD-2026-1158  EN_CAMINO      S/ 179.70  2026-10-18  Jesus Maria
-ORD-2026-1151  EN_PREPARACION S/  16.80  2026-10-15  Jesus Maria
-
-Usa el índice {cliente_id: 1, fecha_creacion: -1}.
-
-#### 2) Pedidos por rango de fechas (septiembre 2026)
-
-const desde = new Date("2026-09-01T00:00:00Z");
-const hasta = new Date("2026-10-01T00:00:00Z");
-
-db.pedidos.find(
-  { fecha_creacion: { $gte: desde, $lt: hasta } },
-  { _id: 0, numero_orden: 1, cliente_id: 1, total: 1, estado: 1, fecha_creacion: 1 }
-).sort({ fecha_creacion: 1 }).limit(5);
-
-Resultado: **60 pedidos** en el mes. Muestra:
-
-ORD-2026-1063  CLI-10025  S/ 153.00  ENTREGADO  2026-09-01T00:00:00Z
-ORD-2026-1064  CLI-10027  S/ 189.00  ENTREGADO  2026-09-01T12:00:00Z
-ORD-2026-1065  CLI-10030  S/  49.90  ENTREGADO  2026-09-02T00:00:00Z
-ORD-2026-1066  CLI-10008  S/  60.50  ENTREGADO  2026-09-02T12:00:00Z
-ORD-2026-1067  CLI-10002  S/  24.50  ENTREGADO  2026-09-03T00:00:00Z
-
-> Las fechas se guardan en UTC; para mostrarlas en hora de Lima se usa $dateToString con timezone: "America/Lima".
-
-#### 3) Agregación simple: facturación por distrito
-
-db.pedidos.aggregate([
-  { $match: { estado: { $ne: "CANCELADO" } } },
-  {
-    $group: {
-      _id: "$ubicacion.distrito",
-      pedidos: { $sum: 1 },
-      facturado: { $sum: "$total" },
-      ticket_promedio: { $avg: "$total" }
-    }
-  },
-  { $sort: { facturado: -1 } }
-]);
-
-Resultado:
-
-| Distrito | Pedidos | Facturado | Ticket promedio |
-|---|---:|---:|---:|
-| Barranco | 21 | S/ 4,042.40 | S/ 192.50 |
-| Lince | 21 | S/ 3,248.70 | S/ 154.70 |
-| La Molina | 26 | S/ 3,175.50 | S/ 122.13 |
-| San Isidro | 25 | S/ 3,105.90 | S/ 124.24 |
-| Miraflores | 31 | S/ 2,899.00 | S/ 93.52 |
-| Surco | 25 | S/ 2,451.50 | S/ 98.06 |
-| Jesus Maria | 22 | S/ 2,312.80 | S/ 105.13 |
-| San Borja | 15 | S/ 1,342.70 | S/ 89.51 |
-
-#### 4) Actualización: cambiar estado de un pedido
-
-const res = db.pedidos.findOneAndUpdate(
-  { estado: "PENDIENTE" },
-  { $set: { estado: "CONFIRMADO", fecha_actualizacion: new Date() } },
-  { sort: { fecha_creacion: 1 }, returnDocument: "after" }
-);
-
-Resultado en una carga limpia:
-
-Pedido ORD-2026-0003 -> estado=CONFIRMADO
-
-La operación es atómica a nivel de documento y actualiza solo los campos indicados con $set. Cada ejecución cambia el siguiente pedido PENDIENTE; si quieres volver al estado inicial, vuelve a ejecutar 09_seed_200_registros.js.
-
-#### 5) Eliminación segura
-
-Para no destruir el dataset, se inserta un pedido temporal y se elimina por su clave natural:
-
-const base = db.pedidos.findOne({ estado: "CANCELADO" });
-delete base._id;
-base.numero_orden = "ORD-TEST-DELETE";
-db.pedidos.replaceOne({ numero_orden: "ORD-TEST-DELETE" }, base, { upsert: true });
-
-const resDelete = db.pedidos.deleteOne({ numero_orden: "ORD-TEST-DELETE" });
-// resDelete.deletedCount === 1
-
-Resultado:
-
-Documentos eliminados: 1
+Ejecuta ambos scripts con los comandos de la sección 0 después de cargar el dataset.
 
 ### 5b. Operaciones funcionales en Redis
 
@@ -506,10 +377,8 @@ INFO persistence → rdb_last_bgsave_status:ok, aof_enabled:1
 docker compose up -d
 docker ps --format "{{.Names}}t{{.Status}}"
 
-docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
-  --file /scripts/mongodb/01_init_schema_validation.js
-docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
-  --file /scripts/mongodb/09_seed_200_registros.js
+docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --file /scripts/mongodb/01_init_schema_validation.js
+docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --file /scripts/mongodb/02_seed_catalogo_pedidos.js
 
 Ten abiertas dos terminales: una para MongoDB y otra para Redis.
 
@@ -522,15 +391,13 @@ Ten abiertas dos terminales: una para MongoDB y otra para Redis.
 | Elemento | Archivo | Contenido |
 |---|---|---|
 | Validación e índices | 02-mongodb/01_init_schema_validation.js | $jsonSchema de comercios, productos, pedidos + índices |
-| Dataset base | 02-mongodb/02_seed_catalogo_pedidos.js | 4 comercios, 9 productos, 6 pedidos |
+| Dataset base | 02-mongodb/02_seed_catalogo_pedidos.js | 40 clientes, 4 comercios, 9 productos, 210 pedidos |
 | CRUD y consultas | 02-mongodb/03_consultas_crud_avanzadas.js | Filtros, $elemMatch, $set, $inc, $push, delete seguro |
 | Agregaciones | 02-mongodb/08_laboratorio_aggregation_pipelines.js | $match, $group, $unwind, $lookup, $sort |
-| Dataset de evaluación | 02-mongodb/09_seed_200_registros.js | 269 documentos, determinista e idempotente |
-| Consultas de evaluación | 02-mongodb/10_consultas_evaluacion.js | Las 5 consultas requeridas |
-| Redis: sesiones | 03-redis/01_sesiones_y_tokens.redis | Strings, TTL, contadores |
-| Redis: carrito | 03-redis/02_carritos_compra_hashes.redis | Hashes, HINCRBY, HDEL, TTL |
-| Redis: ranking | 03-redis/03_ranking_repartidores_sorted_sets.redis | ZSET y Lists |
-| Redis: caché | 03-redis/04_cache_aside_y_persistencia.redis | Cache-Aside, RDB/AOF |
+| Redis: sesiones | 03-redis/01_sesiones_y_tokens.js | Strings, TTL, contadores |
+| Redis: carrito | 03-redis/02_carritos_y_estados.js | Hashes, HINCRBY, HDEL, TTL |
+| Redis: ranking | 03-redis/03_ranking_y_notificaciones.js | ZSET y Lists |
+| Redis: caché | 03-redis/04_cache_y_ttl.js | Cache-Aside, TTL y estado de persistencia |
 
 **Justificación del modelo documental**
 

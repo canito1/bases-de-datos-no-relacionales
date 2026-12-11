@@ -1,0 +1,14 @@
+{
+  "name": "megashop-database-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "redis:sessions": "node 03-redis/01_sesiones_y_tokens.js",
+    "redis:cart": "node 03-redis/02_carritos_y_estados.js",
+    "redis:ranking": "node 03-redis/03_ranking_y_notificaciones.js",
+    "redis:cache": "node 03-redis/04_cache_y_ttl.js"
+  },
+  "dependencies": {
+    "redis": "^5.8.2"
+  }
+}

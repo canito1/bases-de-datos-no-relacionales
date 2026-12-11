@@ -37,4 +37,10 @@ services:
     networks:
       - megashop-net
 
- 
+networks:
+  megashop-net:
+    driver: bridge
+
+volumes:
+  mongo_data:
+  redis_data:

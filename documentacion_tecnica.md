@@ -38,12 +38,26 @@ El script 03_consultas_crud_avanzadas.js demuestra filtros por rango, arrays con
 
 ## 6. Prueba y recuperación
 
-Ejecutar:
+MongoDB se inicializa y carga con mongosh:
 
+```powershell
 docker compose up -d mongo-megashop redis-megashop
 docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/01_init_schema_validation.js
 docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/02_seed_catalogo_pedidos.js
-Get-ChildItem '03-redis/*.redis' | ForEach-Object { Get-Content $_.FullName -Raw | docker exec -i redis-megashop redis-cli -a redis2026 --no-auth-warning }
+docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/03_consultas_crud_avanzadas.js
+docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/08_laboratorio_aggregation_pipelines.js
+```
+
+Los scripts Redis son JavaScript para Node.js:
+
+```powershell
+npm install
+$env:REDIS_URL = "redis://:redis2026@localhost:6379"
+npm run redis:sessions
+npm run redis:cart
+npm run redis:ranking
+npm run redis:cache
+```
 
 El dataset contiene 210 pedidos, 40 clientes, 4 comercios y 9 productos, además del benchmark masivo opcional.
 

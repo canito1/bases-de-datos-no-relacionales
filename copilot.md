@@ -231,20 +231,24 @@ db.pedidos.deleteOne({
 docker compose up -d mongo-megashop redis-megashop
 ```
 
-Inicializar MongoDB:
+Inicializar MongoDB y cargar el dataset:
 
 ```bash
 docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/01_init_schema_validation.js
 docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/02_seed_catalogo_pedidos.js
+docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/03_consultas_crud_avanzadas.js
+docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/08_laboratorio_aggregation_pipelines.js
 ```
 
-Ejecutar scripts Redis:
+Ejecutar los ejemplos Redis desde PowerShell:
 
 ```powershell
-Get-ChildItem '03-redis/*.redis' | ForEach-Object {
-  Get-Content $_.FullName -Raw |
-    docker exec -i redis-megashop redis-cli -a redis2026 --no-auth-warning
-}
+npm install
+$env:REDIS_URL = "redis://:redis2026@localhost:6379"
+npm run redis:sessions
+npm run redis:cart
+npm run redis:ranking
+npm run redis:cache
 ```
 
 ## 9. Comparación con PostgreSQL/MySQL
