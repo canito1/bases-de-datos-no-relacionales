@@ -23,6 +23,7 @@
 
 Requisitos: Docker Desktop activo y el repositorio clonado.
 
+```powershell
 # 1. Levantar los contenedores
 docker compose up -d
 
@@ -46,6 +47,7 @@ npm run redis:sessions
 npm run redis:cart
 npm run redis:ranking
 npm run redis:cache
+```
 
 **Credenciales y puertos**
 
@@ -312,74 +314,102 @@ Ejecuta ambos scripts con los comandos de la sección 0 después de cargar el da
 
 ### 5b. Operaciones funcionales en Redis
 
-#### Set / Get + expiración (script 01)
+#### Sesiones y contadores (script 01)
 
+**Sesiones y tokens con expiración**
+
+```redis
 SET session:usr_9901 '{"user_id":"CLI-9901","nombre":"Carlos Sanchez","rol":"CLIENTE","distrito":"Miraflores"}' EX 3600
-GET session:usr_9901      → {"user_id":"CLI-9901",...}
-TTL session:usr_9901      → 3600
+GET session:usr_9901
+# Resultado: {"user_id":"CLI-9901",...}
+TTL session:usr_9901
+# Resultado: 3600
+
 SET token:pwd_reset:usr_9901 "xyz_secure_token_9918" EX 900
-TTL token:pwd_reset:usr_9901 → 900
+TTL token:pwd_reset:usr_9901
+# Resultado: 900
+```
 
-Contadores atómicos:
+**Contadores atómicos**
 
+```redis
 SET views:prod:BM-001 100
-INCR views:prod:BM-001      → 101
-INCRBY views:prod:BM-001 5  → 106
+INCR views:prod:BM-001
+# Resultado: 101
+INCRBY views:prod:BM-001 5
+# Resultado: 106
+```
 
-#### Hashes: carrito de compras (script 02)
+#### Carrito de compras con hashes (script 02)
 
+```redis
 HSET cart:usr_9901 prod_bm_001 2 prod_bm_002 1
-EXPIRE cart:usr_9901 1800    → 1
-TTL cart:usr_9901            → 1800
-HINCRBY cart:usr_9901 prod_bm_001 1  → 3
-HGETALL cart:usr_9901        → prod_bm_001=3, prod_bm_002=1
-HLEN cart:usr_9901           → 2
-HDEL cart:usr_9901 prod_bm_002 → 1
-HGETALL cart:usr_9901        → prod_bm_001=3
+EXPIRE cart:usr_9901 1800
+# Resultado: 1
+TTL cart:usr_9901
+# Resultado: 1800
 
-#### Ranking y cola (script 03)
+HINCRBY cart:usr_9901 prod_bm_001 1
+# Resultado: 3
+HGETALL cart:usr_9901
+# Resultado: prod_bm_001=3, prod_bm_002=1
+HLEN cart:usr_9901
+# Resultado: 2
 
+HDEL cart:usr_9901 prod_bm_002
+# Resultado: 1
+HGETALL cart:usr_9901
+# Resultado: prod_bm_001=3
+```
+
+#### Ranking y notificaciones (script 03)
+
+**Ranking de repartidores**
+
+```redis
 ZADD ranking:repartidores 4.95 rep_pedro_gomez
 ZADD ranking:repartidores 4.92 rep_luis_rodriguez
 ZADD ranking:repartidores 4.88 rep_maria_quispe
 ZREVRANGE ranking:repartidores 0 2 WITHSCORES
-  → rep_pedro_gomez 4.95, rep_luis_rodriguez 4.92, rep_maria_quispe 4.88
-ZREVRANK ranking:repartidores rep_luis_rodriguez → 1
-ZINCRBY ranking:repartidores 0.05 rep_maria_quispe → 4.93
+# Resultado: rep_pedro_gomez 4.95, rep_luis_rodriguez 4.92, rep_maria_quispe 4.88
+ZREVRANK ranking:repartidores rep_luis_rodriguez
+# Resultado: 1
+ZINCRBY ranking:repartidores 0.05 rep_maria_quispe
+# Resultado: 4.93
 ZREVRANGE ranking:repartidores 0 2
-  → rep_pedro_gomez 4.95, rep_maria_quispe 4.93, rep_luis_rodriguez 4.92
+# Resultado: rep_pedro_gomez 4.95, rep_maria_quispe 4.93, rep_luis_rodriguez 4.92
+```
 
-Cola FIFO de notificaciones:
+**Cola FIFO de notificaciones**
 
+```redis
 LPUSH notificaciones:usr_9901 "Tu pedido ORD-2026-0001 fue recibido"
 LPUSH notificaciones:usr_9901 "Tu repartidor Pedro Gomez esta en camino"
 LRANGE notificaciones:usr_9901 0 -1
-RPOP notificaciones:usr_9901   → "Tu pedido ORD-2026-0001 fue recibido"
+RPOP notificaciones:usr_9901
+# Resultado: "Tu pedido ORD-2026-0001 fue recibido"
+```
 
-#### Cache-Aside y persistencia (script 04)
+#### Caché y persistencia (script 04)
 
+```redis
 SET cache:comercios:miraflores '[{...}]' EX 300
-TTL cache:comercios:miraflores → 300
-EXPIRE cache:comercios:miraflores 600 → 1
-PERSIST cache:comercios:miraflores → 1
-TTL cache:comercios:miraflores → -1   (sin expiración)
-EXPIRE cache:comercios:miraflores 300 → 1
-BGSAVE → Background saving started
-INFO persistence → rdb_last_bgsave_status:ok, aof_enabled:1
+TTL cache:comercios:miraflores
+# Resultado: 300
+EXPIRE cache:comercios:miraflores 600
+# Resultado: 1
+PERSIST cache:comercios:miraflores
+# Resultado: 1
+TTL cache:comercios:miraflores
+# Resultado: -1 (sin expiración)
 
----
-
-## 6. Evidencia en video
-
-### 6.1 Preparación previa (antes de grabar)
-
-docker compose up -d
-docker ps --format "{{.Names}}t{{.Status}}"
-
-Get-Content -Raw .\02-mongodb\01_init_schema_validation.js | docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
-Get-Content -Raw .\02-mongodb\02_seed_catalogo_pedidos.js | docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
-
-Ten abiertas dos terminales: una para MongoDB y otra para Redis.
+EXPIRE cache:comercios:miraflores 300
+# Resultado: 1
+BGSAVE
+# Resultado: Background saving started
+INFO persistence
+# Verificar: rdb_last_bgsave_status:ok, aof_enabled:1
+```
 
 ---
 
@@ -458,9 +488,3 @@ pedido_items(id PK, pedido_id FK, producto_id FK, cantidad, precio_unitario, sub
 **Conclusión**
 
 Para MegaShop, el modelo **políglota** es la mejor opción: MongoDB cubre el núcleo transaccional y analítico con un esquema que se adapta al catálogo, mientras Redis resuelve los datos efímeros y de altísima concurrencia con TTL y estructuras especializadas. Un modelo relacional seguiría siendo válido —y preferible si se prioriza integridad referencial estricta y reportes SQL—, pero pagaría el costo de JOIN, migraciones y jobs de limpieza para los mismos casos de uso.
-
----
-
-## Anexo. Estructura del repositorio
-
-![alt text](image.png)
