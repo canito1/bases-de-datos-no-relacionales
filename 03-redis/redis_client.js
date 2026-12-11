@@ -7,10 +7,6 @@ async function withRedis(run) {
   }
 
   const client = createClient({ url });
-  client.on("error", (error) => {
-    console.error("Error de conexion Redis:", error.message);
-  });
-
   await client.connect();
   try {
     await run(client);

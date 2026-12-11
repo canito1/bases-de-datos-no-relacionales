@@ -233,11 +233,11 @@ docker compose up -d mongo-megashop redis-megashop
 
 Inicializar MongoDB y cargar el dataset:
 
-```bash
-docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/01_init_schema_validation.js
-docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/02_seed_catalogo_pedidos.js
-docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/03_consultas_crud_avanzadas.js
-docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin /scripts/mongodb/08_laboratorio_aggregation_pipelines.js
+```powershell
+Get-Content -Raw .\02-mongodb\01_init_schema_validation.js | docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
+Get-Content -Raw .\02-mongodb\02_seed_catalogo_pedidos.js | docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
+Get-Content -Raw .\02-mongodb\03_consultas_crud_avanzadas.js | docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
+Get-Content -Raw .\02-mongodb\08_laboratorio_aggregation_pipelines.js | docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
 ```
 
 Ejecutar los ejemplos Redis desde PowerShell:

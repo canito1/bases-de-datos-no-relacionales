@@ -1,12 +1,6 @@
-/**
- * Ejemplos del Aggregation Framework con el dataset de MegaShop.
- * Ejecutar con mongosh después de cargar los datos.
- */
+const database = db.getSiblingDB("megashop_db");
 
-db = db.getSiblingDB("megashop_db");
-
-print("\n[1] Pedidos entregados por distrito");
-printjson(db.pedidos.aggregate([
+const salesByDistrict = database.pedidos.aggregate([
   { $match: { estado: "ENTREGADO" } },
   {
     $group: {
@@ -17,10 +11,9 @@ printjson(db.pedidos.aggregate([
     }
   },
   { $sort: { ventas: -1 } }
-]).toArray());
+]).toArray();
 
-print("\n[2] Productos mas vendidos en pedidos entregados");
-printjson(db.pedidos.aggregate([
+const topProducts = database.pedidos.aggregate([
   { $match: { estado: "ENTREGADO" } },
   { $unwind: "$items" },
   {
@@ -52,10 +45,9 @@ printjson(db.pedidos.aggregate([
   },
   { $sort: { ingresos: -1 } },
   { $limit: 5 }
-]).toArray());
+]).toArray();
 
-print("\n[3] Cantidad de pedidos e importe por estado");
-printjson(db.pedidos.aggregate([
+const ordersByStatus = database.pedidos.aggregate([
   {
     $group: {
       _id: "$estado",
@@ -64,4 +56,4 @@ printjson(db.pedidos.aggregate([
     }
   },
   { $sort: { pedidos: -1 } }
-]).toArray());
+]).toArray();

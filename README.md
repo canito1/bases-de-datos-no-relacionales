@@ -30,14 +30,14 @@ docker compose up -d
 docker ps --format "{{.Names}}t{{.Status}}"
 
 # 3. Inicializar esquemas e índices (sólo en base de datos nueva)
-docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --file /scripts/mongodb/01_init_schema_validation.js
+Get-Content -Raw .\02-mongodb\01_init_schema_validation.js | docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
 
 # 4. Cargar el dataset (40 clientes, 4 comercios, 9 productos y 210 pedidos)
-docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --file /scripts/mongodb/02_seed_catalogo_pedidos.js
+Get-Content -Raw .\02-mongodb\02_seed_catalogo_pedidos.js | docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
 
 # 5. Ejecutar consultas/CRUD y agregaciones MongoDB
-docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --file /scripts/mongodb/03_consultas_crud_avanzadas.js
-docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --file /scripts/mongodb/08_laboratorio_aggregation_pipelines.js
+Get-Content -Raw .\02-mongodb\03_consultas_crud_avanzadas.js | docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
+Get-Content -Raw .\02-mongodb\08_laboratorio_aggregation_pipelines.js | docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
 
 # 6. Instalar el cliente Node.js y ejecutar los ejemplos Redis
 npm install
@@ -377,8 +377,8 @@ INFO persistence → rdb_last_bgsave_status:ok, aof_enabled:1
 docker compose up -d
 docker ps --format "{{.Names}}t{{.Status}}"
 
-docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --file /scripts/mongodb/01_init_schema_validation.js
-docker exec mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --file /scripts/mongodb/02_seed_catalogo_pedidos.js
+Get-Content -Raw .\02-mongodb\01_init_schema_validation.js | docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
+Get-Content -Raw .\02-mongodb\02_seed_catalogo_pedidos.js | docker exec -i mongo-megashop mongosh -u admin -p zegel2026 --authenticationDatabase admin --quiet
 
 Ten abiertas dos terminales: una para MongoDB y otra para Redis.
 

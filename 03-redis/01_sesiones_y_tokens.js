@@ -10,16 +10,16 @@ withRedis(async (redis) => {
   };
 
   await redis.set(sessionKey, JSON.stringify(session), { EX: 3600 });
-  console.log("Sesion:", await redis.get(sessionKey));
-  console.log("TTL de sesion:", await redis.ttl(sessionKey), "segundos");
+  await redis.get(sessionKey);
+  await redis.ttl(sessionKey);
 
   const tokenKey = "token:pwd_reset:usr_9901";
   await redis.set(tokenKey, "token-demo-no-valido", { EX: 900 });
-  console.log("Token temporal:", await redis.get(tokenKey));
-  console.log("TTL de token:", await redis.ttl(tokenKey), "segundos");
+  await redis.get(tokenKey);
+  await redis.ttl(tokenKey);
 
   const viewsKey = "views:prod:BM-001";
   await redis.incr(viewsKey);
   await redis.incrBy(viewsKey, 5);
-  console.log("Visitas acumuladas:", await redis.get(viewsKey));
+  await redis.get(viewsKey);
 });
