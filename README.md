@@ -78,16 +78,7 @@ MegaShop es un marketplace de delivery donde un **cliente** compra productos de 
 | **Estado** | Ciclo de vida del pedido | PENDIENTE → CONFIRMADO → EN_PREPARACION → EN_CAMINO → ENTREGADO (o CANCELADO) |
 | **Repartidor** | Quien entrega (ranking en Redis) | id, score de calificación |
 
-### 1.2 Relaciones
-
-Cliente 1 ──── N Pedido N ──── 1 Comercio
-                   │
-                   └── N Ítem N ──── 1 Producto
-
-Pedido.estado  →  máquina de estados
-Repartidor     →  ranking en tiempo real (Redis ZSET)
-
-### 1.3 Patrones de acceso identificados
+### 1.2 Patrones de acceso identificados
 
 | Necesidad | Frecuencia | Latencia esperada | Motor |
 |---|---|---|---|
@@ -101,7 +92,7 @@ Repartidor     →  ranking en tiempo real (Redis ZSET)
 | Caché de consultas frecuentes | Alta | Sub-milisegundo | Redis |
 | Contadores de visitas/stock en vivo | Muy alta | Sub-milisegundo | Redis |
 
-### 1.4 Decisiones de diseño
+### 1.3 Decisiones de diseño
 
 - **MongoDB** para datos persistentes con estructura variable y consultas ricas (catálogo, pedidos, analítica).
 - **Redis** para datos efímeros, de altísima lectura/escritura y con expiración natural (sesiones, carritos, ranking, caché).
@@ -150,8 +141,9 @@ Repartidor     →  ranking en tiempo real (Redis ZSET)
 
 ## 3. Estructuras de datos
 
-### 3.1 clientes (BSON)
+### 3.1 Clientes (BSON)
 
+```javascript
 {
   "_id": ObjectId("..."),
   "cliente_id": "CLI-9901",
@@ -159,57 +151,63 @@ Repartidor     →  ranking en tiempo real (Redis ZSET)
   "email": "cliente.9901@megashop.pe",
   "telefono": "999009901",
   "distrito": "Miraflores",
-  "segmento": "FRECUENTE",          // NUEVO | FRECUENTE | VIP
+  "segmento": "FRECUENTE", // NUEVO | FRECUENTE | VIP
   "fecha_registro": ISODate("2026-01-31T00:00:00Z"),
   "activo": true
 }
+```
 
-Validador $jsonSchema: campos obligatorios, email con patrón, segmento enumerado.
-Índices: cliente_id (único), {distrito, segmento}.
+- **Validación:** `$jsonSchema` exige los campos obligatorios, valida el formato del email y restringe `segmento` a los valores permitidos.
+- **Índices:** `cliente_id` único y compuesto `{ distrito: 1, segmento: 1 }`.
 
-### 3.2 comercios (BSON)
+### 3.2 Comercios (BSON)
 
+```javascript
 {
   "_id": ObjectId("..."),
   "nombre": "Burger Master Gourmet",
-  "categoria": "Restaurante",        // Restaurante | Supermercado | Farmacia | Tecnologia
-  "ruc": "20123456789",              // 11 dígitos
+  "categoria": "Restaurante", // Restaurante | Supermercado | Farmacia | Tecnologia
+  "ruc": "20123456789", // 11 dígitos
   "direccion": {
     "distrito": "Miraflores",
     "ciudad": "Lima",
-    "coordenadas": [-12.1215, -77.0305]   // [lat, lng] como double
+    "coordenadas": [-12.1215, -77.0305] // [latitud, longitud]
   },
   "activo": true
 }
+```
 
-Índices: {categoria, activo} y ruc (único).
+- **Índices:** compuesto `{ categoria: 1, activo: 1 }` y `ruc` único.
 
-### 3.3 productos (BSON)
+### 3.3 Productos (BSON)
 
+```javascript
 {
   "_id": ObjectId("..."),
-  "comercio_id": ObjectId("..."),     // referencia al comercio
+  "comercio_id": ObjectId("..."), // Referencia al comercio
   "sku": "BM-001",
   "nombre": "Hamburguesa Doble Angus",
   "precio": 34.50,
   "stock": NumberInt(50),
-  "especificaciones": {               // objeto polimórfico según categoría
+  "especificaciones": { // Objeto polimórfico según la categoría
     "calorias": 850,
     "tipo_carne": "Angus"
   },
   "tags": ["hamburguesa", "gourmet", "angus"]
 }
+```
 
-Índices: sku (único), {comercio_id, precio}.
+- **Índices:** `sku` único y compuesto `{ comercio_id: 1, precio: 1 }`.
 
-### 3.4 pedidos (BSON) — ítems embebidos
+### 3.4 Pedidos (BSON) — ítems embebidos
 
+```javascript
 {
   "_id": ObjectId("..."),
   "numero_orden": "ORD-2026-0001",
-  "cliente_id": "CLI-9901",           // referencia lógica al cliente
-  "comercio_id": ObjectId("..."),     // referencia al comercio
-  "ubicacion": {                      // snapshot de entrega
+  "cliente_id": "CLI-9901", // Referencia lógica al cliente
+  "comercio_id": ObjectId("..."), // Referencia al comercio
+  "ubicacion": { // Snapshot de entrega
     "distrito": "Miraflores",
     "ciudad": "Lima",
     "direccion": "Av. Principal 1346"
@@ -217,9 +215,9 @@ Validador $jsonSchema: campos obligatorios, email con patrón, segmento enumerad
   "items": [
     {
       "producto_id": ObjectId("..."),
-      "nombre": "Aceite de Oliva Extra Virgen 500ml",  // snapshot del nombre
+      "nombre": "Aceite de Oliva Extra Virgen 500ml", // Snapshot del nombre
       "cantidad": NumberInt(2),
-      "precio_unitario": 32.00,                       // snapshot del precio
+      "precio_unitario": 32.00, // Snapshot del precio
       "subtotal": 64.00
     },
     {
@@ -231,14 +229,15 @@ Validador $jsonSchema: campos obligatorios, email con patrón, segmento enumerad
     }
   ],
   "total": 121.80,
-  "estado": "EN_CAMINO",              // PENDIENTE | CONFIRMADO | EN_PREPARACION | EN_CAMINO | ENTREGADO | CANCELADO
-  "metodo_pago": "TARJETA",           // TARJETA | YAPE_PLIN | EFECTIVO
+  "estado": "EN_CAMINO", // PENDIENTE | CONFIRMADO | EN_PREPARACION | EN_CAMINO | ENTREGADO | CANCELADO
+  "metodo_pago": "TARJETA", // TARJETA | YAPE_PLIN | EFECTIVO
   "fecha_creacion": ISODate("2026-10-29T00:00:00Z")
 }
+```
 
 > Los pedidos ENTREGADO agregan fecha_entrega y calificacion_cliente; los demás estados no los tienen.
 
-Índices: numero_orden (único), {cliente_id, fecha_creacion: -1}, {estado, fecha_creacion: -1}, {"ubicacion.distrito": 1}.
+- **Índices:** `numero_orden` único, `{ cliente_id: 1, fecha_creacion: -1 }`, `{ estado: 1, fecha_creacion: -1 }` y `{ "ubicacion.distrito": 1 }`.
 
 **Por qué los ítems van embebidos**
 
