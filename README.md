@@ -11,7 +11,7 @@
 
 **Link video youtube:** https://www.youtube.com/watch?v=tjTM7HpgwY8
 
-### Mapa de cumplimiento de la consigna
+### Mapa de cumplimiento de la rúbrica
 
 | # | Requisito | Dónde se cumple |
 |---|---|---|
