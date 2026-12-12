@@ -312,6 +312,8 @@ pedidos: 210
 
 Ejecuta ambos scripts con los comandos de la sección 0 después de cargar el dataset.
 
+![alt text](mongo2.jpg) ![alt text](mongo1.jpg)
+
 ### 5b. Operaciones funcionales en Redis
 
 #### Sesiones y contadores (script 01)
