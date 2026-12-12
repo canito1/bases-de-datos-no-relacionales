@@ -418,7 +418,13 @@ BGSAVE
 INFO persistence
 # Verificar: rdb_last_bgsave_status:ok, aof_enabled:1
 ```
-![alt text](redis.jpg)
+![RedisInsight: sesiones, token y contador](redis.jpg)
+
+![RedisInsight: carrito y estado del pedido](redis1.jpg)
+
+![RedisInsight: estructuras de datos Redis](redis2.jpg)
+
+![RedisInsight: ranking de repartidores](redis3.jpg)
 ---
 
 ## 6. Documentación de la solución técnica
