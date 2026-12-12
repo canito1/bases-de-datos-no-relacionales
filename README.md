@@ -410,7 +410,7 @@ BGSAVE
 INFO persistence
 # Verificar: rdb_last_bgsave_status:ok, aof_enabled:1
 ```
-
+![alt text](redis.jpg)
 ---
 
 ## 6. Documentación de la solución técnica

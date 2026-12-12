@@ -12,6 +12,8 @@ const salesByDistrict = database.pedidos.aggregate([
   },
   { $sort: { ventas: -1 } }
 ]).toArray();
+print("\n--- Ventas y ticket promedio por distrito ---");
+printjson(salesByDistrict);
 
 const topProducts = database.pedidos.aggregate([
   { $match: { estado: "ENTREGADO" } },
@@ -46,6 +48,8 @@ const topProducts = database.pedidos.aggregate([
   { $sort: { ingresos: -1 } },
   { $limit: 5 }
 ]).toArray();
+print("\n--- Cinco productos con mayores ingresos ---");
+printjson(topProducts);
 
 const ordersByStatus = database.pedidos.aggregate([
   {
@@ -57,3 +61,5 @@ const ordersByStatus = database.pedidos.aggregate([
   },
   { $sort: { pedidos: -1 } }
 ]).toArray();
+print("\n--- Pedidos e importe total por estado ---");
+printjson(ordersByStatus);

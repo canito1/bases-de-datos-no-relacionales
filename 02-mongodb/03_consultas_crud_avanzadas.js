@@ -25,6 +25,16 @@ const matchingOrders = database.pedidos.find(
   { _id: 0, numero_orden: 1, estado: 1, items: 1 }
 ).limit(10).toArray();
 
+print("\n--- Consultas avanzadas ---");
+print("Pedidos recientes del cliente CLI-9901:");
+printjson(recentOrders);
+print("Productos con precio mayor a 25:");
+printjson(expensiveProducts);
+print("Pedidos creados en septiembre de 2026:");
+printjson(septemberOrders);
+print("Pedidos con ítems que cumplen ambas condiciones:");
+printjson(matchingOrders);
+
 const demoOrderNumber = "ORD-DEMO-CRUD-001";
 const demoMarker = "03_consultas_crud_avanzadas";
 
@@ -32,6 +42,9 @@ const previousDemoOrder = database.pedidos.deleteOne({
   numero_orden: demoOrderNumber,
   demo_script: demoMarker
 });
+print("\n--- Operaciones CRUD de demostración ---");
+print("Pedidos de demostración anteriores eliminados:");
+printjson({ deletedCount: previousDemoOrder.deletedCount });
 
 const cliente = database.clientes.findOne({ cliente_id: "CLI-9901" });
 const producto = database.productos.findOne({ sku: "BM-001" });
@@ -57,6 +70,11 @@ const createdDemoOrder = database.pedidos.insertOne({
   fecha_creacion: new Date(),
   demo_script: demoMarker
 });
+print("Pedido de demostración insertado:");
+printjson(database.pedidos.findOne({
+  numero_orden: demoOrderNumber,
+  demo_script: demoMarker
+}));
 
 const updatedDemoOrder = database.pedidos.updateOne(
   { numero_orden: demoOrderNumber, demo_script: demoMarker },
@@ -66,9 +84,16 @@ const updatedDemoOrder = database.pedidos.updateOne(
     $push: { historial_estados: "CANCELADO" }
   }
 );
+print("Resultado de la actualización:");
+printjson({
+  matchedCount: updatedDemoOrder.matchedCount,
+  modifiedCount: updatedDemoOrder.modifiedCount
+});
 
 const removedDemoOrder = database.pedidos.deleteOne({
   numero_orden: demoOrderNumber,
   demo_script: demoMarker,
   estado: "CANCELADO"
 });
+print("Resultado de la eliminación del pedido de demostración:");
+printjson({ deletedCount: removedDemoOrder.deletedCount });
