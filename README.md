@@ -1,14 +1,13 @@
 # README — MegaShop: Documentación técnica y guion de evaluación
 
-**Curso:** Bases de Datos no Relacionales — Zegel (Ciclo 2026-II)
-**Proyecto:** MegaShop — marketplace de delivery con persistencia políglota
-**Stack:** MongoDB 7.0 (documental) + Redis 7.2 Stack (clave-valor en memoria)
-**Grupo 4:**
-
-- Vargas Rocha Juan
-- Sotomayor Alejandro
-- Huarote Imanol
-- Valdez Luis
+- **Curso:** Bases de Datos no Relacionales — Zegel (Ciclo 2026-II)
+- **Proyecto:** MegaShop — marketplace de delivery con persistencia políglota
+- **Stack:** MongoDB 7.0 (documental) + Redis 7.2 Stack (clave-valor en memoria)
+- **Grupo 4:**
+  - Vargas Rocha Juan
+  - Sotomayor Alejandro
+  - Huarote Imanol
+  - Valdez Luis
 
 **Link video youtube:** https://www.youtube.com/watch?v=tjTM7HpgwY8
 
